@@ -2,12 +2,18 @@
   "name": "lugunica-backoffice",
   "version": "1.0.0",
   "private": true,
-  "description": "Backoffice local con SQLite",
-  "engines": {
-    "node": ">=22.5"
-  },
+  "description": "Backoffice React conectado a la API de proyectos",
   "scripts": {
-    "start": "node server.js",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
     "test": "node --test"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
   }
 }

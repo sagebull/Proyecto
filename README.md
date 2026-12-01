@@ -1,25 +1,30 @@
 # Backoffice Lugunica
 
-Panel de proyectos con tema Re:Zero. Incluye registro, inicio y cierre de sesion, y un CRUD de proyectos asociado a la cuenta activa.
+Panel de proyectos en React. Permite iniciar sesion, registrar cuentas y administrar los proyectos de la cuenta activa. La lista se filtra al escribir por nombre, descripcion o tecnologia.
 
-## Publicado en GitHub Pages
+## API
 
-El sitio estatico consume `https://portfolio-api-three-black.vercel.app/api/v1`. Para publicar, sube los cambios a la rama `main`; el workflow de GitHub Actions publica las vistas automaticamente. Activa GitHub Pages con la opcion `GitHub Actions` como fuente en la configuracion del repositorio.
+El frontend consume `https://portfolio-api-three-black.vercel.app/api/v1`. Guarda el token de inicio de sesion en el navegador y lo envia en el header `auth-token` a las rutas protegidas. No se usa ni se crea una base de datos local.
 
-La API debe permitir CORS desde el dominio de GitHub Pages. El sitio envia el token guardado despues del login en el header `auth-token` a las rutas protegidas. La API publica no documenta una ruta para cerrar sesion, por eso el boton de salida elimina el token del navegador.
+## Desarrollo
 
-## Iniciar con SQLite local
-
-Requiere Node.js 22.5 o superior. Ejecuta:
+Requiere Node.js 20.19+ o 22.12+. Instala dependencias e inicia Vite:
 
 ```powershell
-npm start
+npm ci
+npm run dev
 ```
 
-Abre `http://127.0.0.1:3000`. El servidor crea `data/backoffice.sqlite` y atiende las mismas rutas de la interfaz. Las cuentas, sesiones y proyectos de esta base local son independientes de los de la API publica.
+Abre la URL que muestra Vite. Para compilar los archivos estaticos:
 
-Para ejecutar pruebas:
+```powershell
+npm run build
+```
+
+Pruebas del filtro de proyectos:
 
 ```powershell
 npm test
 ```
+
+GitHub Pages se puede publicar manualmente ejecutando el workflow `Deploy Backoffice to GitHub Pages`; no se publica automaticamente desde este cambio.

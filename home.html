@@ -7,7 +7,8 @@
   <title>Casa Roswaal | Archivo Real</title>
   <noscript><meta http-equiv="refresh" content="0; url=login.html"></noscript>
   <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/src/main.jsx"></script>
 </head>
 <body class="home-page" data-page="home">
   <div class="home-shell">
@@ -64,13 +65,7 @@
         </div>
 
         <p class="notice" id="home-message" role="status" aria-live="polite" hidden></p>
-        <div class="project-grid" id="project-list" aria-live="polite"></div>
-        <div class="empty-state" id="empty-state" hidden>
-          <span class="empty-crest" aria-hidden="true">✧</span>
-          <h3>Aun no hay registros</h3>
-          <p>Tu primera aventura puede empezar con un nuevo proyecto.</p>
-          <a class="text-action" href="#new-project">Crear el primer proyecto <span aria-hidden="true">→</span></a>
-        </div>
+        <div id="project-app"></div>
       </section>
 
       <section class="project-editor" id="new-project" aria-labelledby="form-heading">
@@ -104,15 +99,5 @@
     </main>
   </div>
 
-  <template id="project-template">
-    <article class="project-card">
-      <div class="project-card-top"><span class="project-card-crest" aria-hidden="true">✧</span><span class="project-card-label">REGISTRO REAL</span><span class="project-card-menu" aria-hidden="true">✦</span></div>
-      <h3 class="project-title"></h3>
-      <p class="project-description"></p>
-      <div class="technology-list"></div>
-      <a class="repository-link" hidden target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> Ver repositorio</a>
-      <div class="project-card-footer"><span class="project-card-id"></span><div class="project-actions"><button class="edit-project" type="button">Editar</button><button class="delete-project" type="button">Eliminar</button></div></div>
-    </article>
-  </template>
 </body>
 </html>

@@ -1,54 +1,10 @@
-const LOCAL_API = ["localhost", "127.0.0.1"].includes(window.location.hostname)
-  && window.location.port === "3000";
-const API_BASE = LOCAL_API
-  ? "/api/v1"
-  : "https://portfolio-api-three-black.vercel.app/api/v1";
-const TOKEN_KEY = "authToken";
-const USER_KEY = "authUser";
-const LOGOUT_ERROR_KEY = "logoutError";
+import { apiRequest, TOKEN_KEY, USER_KEY } from "./src/api.js";
 
 function showMessage(element, message, isSuccess = false) {
   if (!element) return;
   element.textContent = message;
   element.hidden = false;
   element.classList.toggle("message-success", isSuccess);
-}
-
-function parseResponse(text) {
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { message: text };
-  }
-}
-
-async function apiRequest(path, options = {}, requiresAuth = false) {
-  const headers = new Headers(options.headers || {});
-  if (options.body) headers.set("Content-Type", "application/json");
-
-  if (requiresAuth) {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) {
-      window.location.replace("login.html");
-      throw new Error("Tu sesion termino. Inicia sesion para continuar.");
-    }
-    headers.set("auth-token", token);
-  }
-
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = parseResponse(await response.text());
-
-  if (!response.ok) {
-    if (requiresAuth && (response.status === 401 || response.status === 403)) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-      window.location.replace("login.html");
-    }
-    throw new Error(data?.message || `La solicitud fallo (${response.status}).`);
-  }
-
-  return data;
 }
 
 function setButtonBusy(button, busy, busyText) {
@@ -149,47 +105,6 @@ function updateProjectForm(project = null) {
     : "Registrar un proyecto";
 }
 
-function renderProjects(projects) {
-  const list = document.getElementById("project-list");
-  const template = document.getElementById("project-template");
-  const emptyState = document.getElementById("empty-state");
-  list.replaceChildren();
-  document.getElementById("project-count").textContent = String(projects.length).padStart(2, "0");
-  emptyState.hidden = projects.length > 0;
-
-  for (const project of projects) {
-    const card = template.content.firstElementChild.cloneNode(true);
-    const projectId = project._id || project.id;
-    card.dataset.projectId = projectId || "";
-    card.querySelector(".project-title").textContent = project.title || "Proyecto sin titulo";
-    card.querySelector(".project-description").textContent = project.description || "";
-    const displayId = projectId ? String(projectId) : "";
-    card.querySelector(".project-card-id").textContent = displayId ? `REGISTRO ${displayId.slice(-6)}` : "REGISTRO";
-
-    const technologyList = card.querySelector(".technology-list");
-    for (const technology of Array.isArray(project.technologies) ? project.technologies : []) {
-      const badge = document.createElement("span");
-      badge.className = "technology-badge";
-      badge.textContent = technology;
-      technologyList.append(badge);
-    }
-
-    const repositoryLink = card.querySelector(".repository-link");
-    if (project.repository) {
-      repositoryLink.href = project.repository;
-      repositoryLink.hidden = false;
-    }
-
-    card.querySelector(".edit-project").addEventListener("click", () => {
-      editProject(projectId);
-    });
-    card.querySelector(".delete-project").addEventListener("click", () => {
-      removeProject(projectId, project.title || "este proyecto");
-    });
-    list.append(card);
-  }
-}
-
 async function editProject(projectId) {
   if (!projectId) {
     setHomeMessage("Este proyecto no tiene un identificador valido.");
@@ -206,19 +121,6 @@ async function editProject(projectId) {
     document.getElementById("project-title").focus();
   } catch (error) {
     setHomeMessage(error.message || "No fue posible consultar el proyecto.");
-  }
-}
-
-async function loadProjects() {
-  setHomeMessage("Consultando el archivo real...");
-  try {
-    const result = await apiRequest("/projects", {}, true);
-    const projects = Array.isArray(result) ? result : result?.projects;
-    if (!Array.isArray(projects)) throw new Error("La respuesta de proyectos no tiene el formato esperado.");
-    renderProjects(projects);
-    document.getElementById("home-message").hidden = true;
-  } catch (error) {
-    if (localStorage.getItem(TOKEN_KEY)) setHomeMessage(error.message || "No fue posible cargar los proyectos.");
   }
 }
 
@@ -258,7 +160,7 @@ async function saveProject(event) {
     }, true);
     form.reset();
     updateProjectForm();
-    await loadProjects();
+    await window.refreshProjects();
     setHomeMessage(projectId ? "Proyecto actualizado." : "Proyecto agregado al archivo.", true);
   } catch (error) {
     setHomeMessage(error.message || "No fue posible guardar el proyecto.");
@@ -277,7 +179,7 @@ async function removeProject(projectId, title) {
   try {
     await apiRequest(`/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" }, true);
     setHomeMessage("Proyecto eliminado del archivo.", true);
-    await loadProjects();
+    await window.refreshProjects();
   } catch (error) {
     setHomeMessage(error.message || "No fue posible eliminar el proyecto.");
   }
@@ -301,33 +203,19 @@ function initializeHome() {
   document.getElementById("logout-button").addEventListener("click", () => {
     endSession();
   });
-  loadProjects();
+  window.setHomeMessage = setHomeMessage;
+  window.editProject = editProject;
+  window.removeProject = removeProject;
 }
 
 async function endSession() {
-  let logoutError = "";
-  if (LOCAL_API) {
-    try {
-      await apiRequest("/auth/logout", { method: "POST" }, true);
-    } catch (error) {
-      logoutError = error.message || "No fue posible invalidar la sesion en el servidor.";
-    }
-  }
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-  if (logoutError) sessionStorage.setItem(LOGOUT_ERROR_KEY, logoutError);
   window.location.replace("login.html");
 }
 
 const page = document.body.dataset.page;
-if (page === "login") {
-  const logoutError = sessionStorage.getItem(LOGOUT_ERROR_KEY);
-  if (logoutError) {
-    showMessage(document.getElementById("form-message"), logoutError);
-    sessionStorage.removeItem(LOGOUT_ERROR_KEY);
-  }
-  document.getElementById("login-form").addEventListener("submit", handleLogin);
-}
+if (page === "login") document.getElementById("login-form").addEventListener("submit", handleLogin);
 if (page === "register") document.getElementById("register-form").addEventListener("submit", handleRegister);
 if (page === "home") initializeHome();
 if (!page) window.location.replace("login.html");
